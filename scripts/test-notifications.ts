@@ -21,7 +21,7 @@ async function main() {
     const notify = (added: string[], changed: boolean) => db.$transaction(tx => notifyOrderChange(tx, orderId, actor, added, changed));
     await notify([assigned, assignedAdmin, outsideAdmin, inactive, deleted, actor], true);
     let alerts = await db.notification.findMany({ where: { orderId } });
-    assert.deepEqual(alerts.map(n => n.recipientId).sort(), [assigned, assignedAdmin].sort());
+    assert.deepEqual(alerts.map(n => n.recipientId).sort((left, right) => left.localeCompare(right)), [assigned, assignedAdmin].sort((left, right) => left.localeCompare(right)));
     assert.ok(alerts.every(n => n.kind === "assignment"));
     await notify([], true); await notify([], true);
     assert.equal(await db.notification.count({ where: { orderId, kind: "edit" } }), 2, "Unread edits should group within 60 seconds.");
