@@ -1,5 +1,7 @@
 # Carts and Parts Operations requirements
 
+December 1 notification correction: order edits/assignments alert only current active assignees other than the actor, excluding login deletion pending/completed accounts. Admin/Super Admin status alone grants no notification eligibility. Existing comment assignee/explicit-mention rules remain. Users may Dismiss one notification or confirm Clear all (including older alerts beyond the latest 50) for their own inbox only. These actions remove only Notification rows, never order data/history. Existing alerts are not automatically cleaned up.
+
 November 23 production setup approved: use operations.cartsandparts.com with separate production services; start with zero sales orders/calendar entries and first SO 25000, retaining current settings and three original price books. Keep the Pilot accessible with its own data and accounts. Production uses plain SO numbers. Preserve existing role, ownership and assignment rules for live invitations and email. Daily encrypted backups retain production archives for 30 days, with the recovery key stored separately.
 
 November 2 Job Type ordering: Kent requested `Other` as the final dropdown choice, after Maintenance and Maintenance CM, keeping all other choices in their existing relative order. Applied to current Development/Pilot settings; retain this order in production provisioning.

@@ -3,6 +3,7 @@ import { orderNumber } from "../../lib/order-number";
 
 import { requireApprovedUser } from "../../lib/access";
 import { getDatabase } from "../../lib/db";
+import { dismissUserNotifications } from "../../lib/notification-store";
 
 export async function readNotifications() {
   const user = await requireApprovedUser();
@@ -17,5 +18,18 @@ export async function readNotifications() {
 export async function markNotificationsRead() {
   const user = await requireApprovedUser();
   await getDatabase().notification.updateMany({ where: { recipientId: user.id, readAt: null, order: { deletedAt: null } }, data: { readAt: new Date() } });
+  return readNotifications();
+}
+
+export async function dismissNotification(id: string) {
+  const user = await requireApprovedUser();
+  if (typeof id !== "string" || !id) throw new Error("Choose a notification.");
+  await dismissUserNotifications(getDatabase(), user.id, id);
+  return readNotifications();
+}
+
+export async function clearNotifications() {
+  const user = await requireApprovedUser();
+  await dismissUserNotifications(getDatabase(), user.id);
   return readNotifications();
 }
