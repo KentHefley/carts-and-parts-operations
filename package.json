@@ -23,6 +23,7 @@
     "db:migrate:development": "tsx scripts/migrate-development.ts",
     "admin:bootstrap:development": "tsx scripts/bootstrap-admin.ts",
     "test:access": "tsx --test tests/access-policy.test.ts",
+    "test:notifications": "tsx scripts/test-notifications.ts",
     "test:attachments": "tsx --test tests/attachment-policy.test.ts && tsx scripts/test-attachments.ts",
     "test:trash": "tsx scripts/test-trash.ts",
     "cleanup:trash:development": "tsx scripts/cleanup-development-trash.ts",

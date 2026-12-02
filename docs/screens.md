@@ -1,5 +1,7 @@
 # Screen and styling plan
 
+December 1 notification panel: retain Mark all as read, Close and click-away behavior; add an individually named Dismiss control for each row and Clear all with the existing in-app confirmation dialog. Disable mutation controls while pending, show failure feedback and refresh the unread count without stale background responses resurrecting removed rows. Narrow-screen panel stays inside viewport.
+
 November 2 release follow-up: Kent approved the local form/email revision and it is now deployed to Pilot as `dpl_8Yg6exs1abDaYyX48Wf76DchKPpf`; see the release note. The implementation description below remains the agreed layout; its pending-release wording is superseded.
 
 November 2 local change: Description of Service and AM Description no longer appear in the order form or saved-order print view. Miles retains its existing numeric control/value and is last in Items and Pricing, immediately after Travel Price and before the item rows. New text/HTML SO emails omit both retired descriptions and put Miles before used item rows; prices remain excluded. Historical values are retained. Pilot release is pending local review.

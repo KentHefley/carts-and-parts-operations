@@ -1,5 +1,7 @@
 # Decisions and unresolved details
 
+December 1: Kent authorized the assignee-only edit notification fix and user-owned notification dismissal/confirmed Clear all. No migration or automatic cleanup of historical alerts is required. Prepare/test against Development only; production orders/files/comments/history must remain untouched. Mention notifications continue even for unassigned recipients. See notification-update-2026-12-01.md.
+
 November 2 approved Service and Labor revision: retire/hide the two controls rather than deleting historical order data; move the existing Miles key to Items and Pricing. Kent explicitly confirmed retaining email price exclusions, with Miles immediately before the items. Core activation state is protected in both directions: preserving an inactive retired core definition is allowed during other layout saves; ordinary settings cannot reactivate it. Coordinate Pilot saved-layout application with the matching email-code release after local review.
 
 November 2: Kent authorized adding Maintenance and Maintenance CM to Job Type. Apply as audited Super Admin configuration, retaining existing entries and their ordering; append missing entries. This does not define special workflow/calculation behavior. Production provisioning must include these choices when transferring approved settings; do not rely solely on historical initial-choice migrations.

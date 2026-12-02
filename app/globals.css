@@ -22,6 +22,12 @@
 .notification-panel { position:absolute; right:0; top:100%; z-index:40; width:min(380px,90vw); max-height:70vh; overflow:auto; padding:1rem; border:1px solid #64748b; background:var(--background); color:var(--foreground); box-shadow:0 8px 24px #0004; }
 .notification-panel li { margin:1rem 0; padding:.6rem; border-bottom:1px solid #64748b; }
 .notification-unread { border-left:4px solid #dc2626; }
+.notification-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.notification-dismiss { display:block; margin-top:.5rem; }
+.notification-panel li { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+  .notification-panel { position:fixed; top:80px; right:12px; width:min(380px,calc(100vw - 24px)); max-height:calc(100dvh - 100px); }
+}
 .assignment-picker { padding:1rem; }
 .assignment-picker li { margin:.5rem 0; }
 
