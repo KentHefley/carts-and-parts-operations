@@ -2,15 +2,16 @@ import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { productionCredentials } from "./production-target";
+import { vercelCommand } from "./vercel-command";
 
 const projectId = "prj_bIdQIZ4SSKkgAQOxHQzqZHjA848W";
 const teamId = "team_BILBKtR9HGBoDRxhFt3WJDew";
 
 function vercel(args: string[], input?: string) {
-  if (args.some(arg => !/^[a-zA-Z0-9_./?=&,@:-]+$/.test(arg))) throw new Error("Invalid CLI argument.");
-  const result = spawnSync("cmd.exe", ["/d", "/s", "/c", ["npx", "--offline", "vercel@64.5.0", ...args,
-    "--global-config", ".vercel/company-auth", "--scope", "carts-and-parts", "--non-interactive"].join(" ")], {
-    windowsHide: true, encoding: "utf8", input, stdio: "pipe", timeout: 90_000,
+  const command = vercelCommand(process.env.VERCEL_CLI_DIRECTORY, [...args,
+    "--global-config", ".vercel/company-auth", "--scope", "carts-and-parts", "--non-interactive"]);
+  const result = spawnSync(process.execPath, command.args, {
+    shell: false, windowsHide: true, encoding: "utf8", input, stdio: "pipe", timeout: 90_000,
   });
   if (result.error || result.status !== 0) throw new Error("Production project configuration failed.");
   return result.stdout;
