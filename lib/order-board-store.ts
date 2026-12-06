@@ -11,8 +11,10 @@ export async function readOrderBoard(database: PrismaClient, actorId: string, in
   // Only constant SQL fragments; all search values and cursor parts are parameters.
   const membership = filters.completed ? Prisma.sql`o.fields->>'status' IN ('Complete', 'Voided')` : Prisma.sql`o.fields->>'status' IN ('Pending', 'In Progress', 'Expedite')`;
   const date = filters.completed ? Prisma.sql`COALESCE(o.fields->>'statusChangedAt', '')` : Prisma.sql`COALESCE(o.fields->>'dateEntered', '')`;
+  // Strip only apostrophe variants during comparison; never rewrite saved names.
+  const apostrophes = "'‘’ʼ＇";
   const where = Prisma.sql`o."deletedAt" IS NULL AND o.name IS NOT NULL AND ${membership}
-    AND position(lower(${filters.name}) in lower(o.name)) > 0
+    AND position(translate(lower(${filters.name}), ${apostrophes}, '') in translate(lower(o.name), ${apostrophes}, '')) > 0
     AND position(lower(${filters.number}) in lower(${number})) > 0
     ${filters.status ? Prisma.sql`AND o.fields->>'status' = ${filters.status}` : Prisma.empty}`;
   const boundary = cursor ? Prisma.sql`AND (${date}, o."createdAt", o.id) < (${cursor.date}, ${cursor.createdAt}::timestamp, ${cursor.id}::uuid)` : Prisma.empty;

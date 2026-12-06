@@ -1,0 +1,13 @@
+# Order-name apostrophe search
+
+Kent authorized bringing this small search improvement forward from version 2 on December 5. Implement on a separate branch and test before production deployment. No migration, backfill or saved-name changes.
+
+Acceptance: Sales Orders and Completed Sales Orders match names/search text identically with no apostrophe, straight apostrophe, left/right curly apostrophe, modifier-letter apostrophe or fullwidth apostrophe. Retain case-insensitive contains matching, literal percent/underscore/backslash behavior, existing status/number filters, permissions and bounded database pagination. The same SQL predicate must govern result counts and pages. No typo guessing, whitespace normalization or other punctuation changes.
+
+Verification plan: guarded Development fixtures spanning more than 50 matches on each board and all apostrophe variants; compare order IDs/counts/pages and original saved names. Run existing board regressions, unit suite, lint, TypeScript and production build. No production data mutation tests or emails. Deployment requires Kent's approval.
+
+Verification results: guarded scripts/test-order-board.ts passed existing paging/literal-character/status/permission/cursor/refresh checks plus 122 synthetic apostrophe fixtures (61 per board). All six query variants returned identical IDs, 50+11 page sizes and correct counts. Partial matches and no typo guessing passed; saved names compared equal before/after. All 72 unit tests and targeted ESLint passed. Production compilation/TypeScript passed; final build completion recorded below. Tests cleaned up only their synthetic Development orders/users. Production remains unchanged; no migration required.
+
+Final Next 16.4.6 production build completed successfully, including TypeScript, static generation and trace collection. No deployment performed.
+
+Kent reviewed ten retained Development-only mock orders (DEV-001551 through DEV-001560, covering Albertsons/Albertson's/Albertson’s and Fry's/Frys, split between open/completed boards). All are unassigned, with no emails sent. He confirmed the behavior and authorized production deployment. Ready release dpl_Co8LG75Kjy1P4VPEn15PZCr7CHaa passed remote build/types and staged sign-in/styles/signed-out access checks, then was promoted to operations.cartsandparts.com. Previous release/rollback target: dpl_CDQNiXLFeGFWu8i3qF91GAnanGJz. No migration, data backfill, saved-name mutation, production mock creation or email send. Pilot project link and original upload ignore file restored. Source commit/push remains pending on codex/apostrophe-order-search.

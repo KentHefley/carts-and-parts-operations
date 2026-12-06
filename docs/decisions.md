@@ -1,5 +1,9 @@
 # Decisions and unresolved details
 
+December 5: Kent authorized moving the apostrophe-insensitive board name search improvement forward from version 2. Prepare and verify a comparison-only SQL change for both boards, counts and pagination; preserve saved names and all production data. No typo matching or other new filters. Production deployment remains separate. See apostrophe-search-2026-12-05.md.
+
+December 3: Kent requested apostrophe-insensitive order-name search be added to the version 2 list, not changed in production now. Record straight/curly apostrophe equivalence while preserving original names and existing case-insensitive partial matching. See version-2-backlog.md, which also tracks pending specialized reporting and attachment permission proposals. Management plans feedback collection through March 2027 before version 2.
+
 December 1: Kent authorized the assignee-only edit notification fix and user-owned notification dismissal/confirmed Clear all. No migration or automatic cleanup of historical alerts is required. Prepare/test against Development only; production orders/files/comments/history must remain untouched. Mention notifications continue even for unassigned recipients. See notification-update-2026-12-01.md.
 
 November 2 approved Service and Labor revision: retire/hide the two controls rather than deleting historical order data; move the existing Miles key to Items and Pricing. Kent explicitly confirmed retaining email price exclusions, with Miles immediately before the items. Core activation state is protected in both directions: preserving an inactive retired core definition is allowed during other layout saves; ordinary settings cannot reactivate it. Coordinate Pilot saved-layout application with the matching email-code release after local review.
