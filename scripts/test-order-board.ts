@@ -59,7 +59,30 @@ async function main() {
     assert.equal(appendBoardRows(first.rows, [first.rows[0]]).length, 50);
     for (const invalid of ["Complete", "Anything"]) assert.throws(() => parseBoardQuery({ ...filters, status: invalid }));
     for (const invalid of [false, 0, {}, { date: "", id: randomUUID(), createdAt: "invalid" }]) assert.throws(() => parseBoardQuery(filters, invalid as never));
-    console.log("PASS: bounded pages/tied dates, full-database search, literal characters, membership, permissions, cursor insertions and refresh changes (development only).");
+    // Exercise the same apostrophe-aware predicate for counts and every page on both boards.
+    const spellings = ["Albertsons", "Albertson's", "Albertson’s", "Albertson‘s", "Albertsonʼs", "Albertson＇s"];
+    await db.salesOrder.createMany({ data: Array.from({ length: 122 }, (_, index) => ({
+      creatorId: users[0], requestKey: randomUUID(), name: `${prefix} Apostrophe ${spellings[index % spellings.length]} ${index}`,
+      fields: { status: index < 61 ? "In Progress" : "Complete", dateEntered: "2026-01-01", statusChangedAt: "2026-01-02T12:00:00.000Z" },
+    })) });
+    const savedNames = await db.salesOrder.findMany({ where: { creatorId: users[0], name: { contains: `${prefix} Apostrophe` } }, select: { id: true, name: true }, orderBy: { id: "asc" } });
+    for (const completed of [false, true]) {
+      let expectedIds: string[] | undefined;
+      for (const spelling of spellings) {
+        const query = { ...filters, completed, name: `${prefix.toUpperCase()} APOSTROPHE ${spelling.toUpperCase()}` };
+        const page1 = await readOrderBoard(db, users[0], query);
+        assert.equal(page1.total, 61); assert.equal(page1.rows.length, 50); assert.ok(page1.nextCursor);
+        const page2 = await readOrderBoard(db, users[0], query, page1.nextCursor);
+        assert.equal(page2.rows.length, 11); assert.equal(page2.nextCursor, null);
+        const ids = [...page1.rows, ...page2.rows].map(row => row.id);
+        assert.equal(new Set(ids).size, 61);
+        if (expectedIds) assert.deepEqual(ids, expectedIds); else expectedIds = ids;
+      }
+      assert.equal((await readOrderBoard(db, users[0], { ...filters, completed, name: `${prefix} Apostrophe Albertson` })).total, 61);
+      assert.equal((await readOrderBoard(db, users[0], { ...filters, completed, name: `${prefix} Apostrophe Albejttsons` })).total, 0);
+    }
+    assert.deepEqual(await db.salesOrder.findMany({ where: { creatorId: users[0], name: { contains: `${prefix} Apostrophe` } }, select: { id: true, name: true }, orderBy: { id: "asc" } }), savedNames);
+    console.log("PASS: bounded pages/tied dates, full-database search, literal characters, membership, permissions, cursor insertions, refresh changes and six apostrophe variants across both boards/counts/pages with unchanged saved names (development only).");
   } finally {
     // Only this run's synthetic users/orders; no existing company records.
     const ids = (await db.salesOrder.findMany({ where: { creatorId: { in: users } }, select: { id: true } })).map(row => row.id);
