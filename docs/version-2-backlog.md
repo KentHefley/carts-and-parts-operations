@@ -1,6 +1,21 @@
 # Version 2 upgrade list
 
+## Order field editor: change field type
+
+Requested by Kent on December 10, 2026 for the next version. In the Add/Edit Order Field section, the Field Type control displays a dropdown arrow but does not open/change when editing a field. Investigate whether this is an intentional compatibility restriction, a disabled-control presentation issue or a defect before implementing.
+
+- Requested editable types: Text, Paragraph, Date (calendar picker) and Dropdown.
+- Review scope with Kent: custom versus core fields, which existing fields may change type, and appropriate permissions under the current Super Admin field-configuration rule.
+- Review conversion rules for existing saved values before allowing changes. Preserve historical order data; do not silently discard text, invalid dates or choices no longer in the dropdown. Define handling for incompatible values and active/inactive fields.
+- Define dropdown choice management and any effects on reports, email, printing and audit history.
+- Make permitted type changes work and clearly explain any protected/restricted types rather than displaying an apparently usable dropdown that does nothing.
+- Discussion and approval required before implementation. No live field definitions or saved values changed by this backlog entry.
+
+Kent subsequently suggested an alternative: allow selecting a type when creating a new field, then prevent editing after creation. This is tentative, not a confirmed rule. Clarify whether the lock applies only to field type or also label, dropdown choices and other settings. If type is locked, clearly explain that in the editor and discuss creating a replacement field/deactivating the old field while retaining historical values. Review this alternative alongside editable-type conversion before choosing an implementation.
+
 Management plans to collect employee feedback through March 2027 before version 2. This list records future work, not authorization to change production. Urgent bugs and security maintenance are handled separately.
+
+December 7 review rule: Kent and the implementation agent will review every proposed change together before implementation when planning the update. Confirm whether each item is still wanted, its business rules, permissions, data/reporting effects, priority and acceptance criteria. Inclusion in this backlog alone is not approval to implement. The apostrophe-search improvement already delivered with separate approval remains historical completed work.
 
 ## Order-name search: ignore apostrophes
 
@@ -29,6 +44,18 @@ Previously discussed; calculation rules pending Kent/supervisor confirmation. Co
 ## Attachment permissions
 
 Previously discussed; no permission change approved. Users can self-assign and thereby gain attachment upload/delete permission. Consider allowing uploads by all approved users, with deletion limited to the file uploader plus admins. Kent also raised creator-only deletion; clarify file uploader versus order creator before implementing. Preserve private access and actor/filename/time audit history. Current permissions remain unchanged.
+
+## Additional SO email recipients and order-close emails
+
+Requested by Kent on December 7, 2026 for version 2. **Discussion required before implementation.** No production behavior change authorized.
+
+- Include designated email addresses when Send SO Email is clicked, regardless of assignment to the order.
+- Automatically email a designated account/address when an order is closed.
+- Discuss exact addresses, whether fixed recipients supplement current assignee delivery, who manages recipient settings, and whether routing varies by division.
+- Define whether closing means Complete, Voided or both; decide how reopening/re-completing affects notifications.
+- Agree on email content, price visibility and recipient access expectations.
+- Preserve recipient deduplication, durable delivery/retries, duplicate-trigger protection, delivery history and non-production allowlists.
+- Addresses, settings permissions and trigger rules remain unresolved. Current SO email and bell behavior stays unchanged.
 
 ## Spreadsheet attachments on sales orders
 
