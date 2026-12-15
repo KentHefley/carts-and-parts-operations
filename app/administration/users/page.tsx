@@ -6,8 +6,8 @@ import { UserRow } from "./user-row";
 import { isSuperAdminAccount } from "../../../lib/super-admin-policy";
 import { InviteEmployee, InvitationControls } from "./invitations";
 import { compareUserNames } from "../../../lib/user-display-sort";
+import { userAccessHistory } from "../../../lib/user-access-history";
 
-type AuditDetails = { actor: string; employee: string; action?: string; before: { role: string; active: boolean }; after: { role: string; active: boolean } };
 export default async function Users() {
   const actor = await requireAdmin();
   const db = getDatabase();
@@ -34,7 +34,7 @@ export default async function Users() {
     {users.some(user => user.loginDeletedAt) && <details className="content-panel"><summary>Deleted Users</summary>{users.filter(user => user.loginDeletedAt).sort(compareUserNames).map(renderUser)}</details>}
     <details className="content-panel"><summary>Recent Access History</summary><p>Latest 50 changes · America/Chicago</p>
       {history.length === 0 && <p>No access changes recorded yet.</p>}
-      <ol>{history.map(row => { const change = row.changes as unknown as AuditDetails; return <li key={row.id}><strong>{change.actor}</strong> · {row.createdAt.toLocaleString("en-US", { timeZone: "America/Chicago" })}<p>{change.employee}{change.action ? ` · ${change.action}` : ""}: {change.before.role === "ADMIN" ? "Admin" : "User"}, {change.before.active ? "Active" : "Inactive"} → {change.after.role === "ADMIN" ? "Admin" : "User"}, {change.after.active ? "Active" : "Inactive"}</p></li>; })}</ol>
+      <ol>{history.map(row => { const change = userAccessHistory(row.changes); return <li key={row.id}><strong>{change.actor}</strong> · {row.createdAt.toLocaleString("en-US", { timeZone: "America/Chicago" })}<p>{change.description}</p></li>; })}</ol>
     </details>
   </main></AuthenticatedShell>;
 }
