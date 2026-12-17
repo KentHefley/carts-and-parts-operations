@@ -1,5 +1,19 @@
 # Development backup and restoration verification
 
+## December 17, 2026 — larger archive maintenance
+
+Kent authorized repairing the failed production backup, creating/verifying a fresh Dropbox copy and performing an isolated restore. A fresh legacy-format capture measured 172,118,759 bytes; the old uploader reproduced `Archive needs Dropbox upload-session support.` before any network write.
+
+New captures use `CNPBACK2`: AES-256-GCM with the existing separate key and a gzip-compressed sequence of JSON records. Capture holds one file at a time; Dropbox uses sequential 8 MiB upload-session chunks with add/strict-conflict commit, then a streamed download and SHA-256/identity/revision comparison. Verification-only mode never overwrites an archive. Legacy `CNPBACK1` restoration remains supported. No new dependency or application deployment is needed.
+
+New operational bounds are 2 GiB of original files, 64 MiB per individual file or database dump, 3 GiB decoded/encrypted safety bounds, and the existing 20-minute scheduled job timeout. These are explicit limits, not unlimited capacity. App uploads currently allow at most 20 MB per attachment. Review job duration and disk/memory usage as the file count grows.
+
+Restoration fully authenticates the new archive before creating recovery resources, using a private temporary decoded-record file. It compares every table fingerprint and every READY file association/size/checksum in a uniquely named recovery database and private R2 recovery prefix. Only drill-owned resources are removed. Temporary decoded records are deleted on normal success/failure; after an abruptly terminated local restore, inspect ignored `.recovery/` for `.restore-records` files and remove them securely after confirming no drill is running. Keep the recovery key separate from Dropbox.
+
+Daily jobs retain the same environment-specific 30-day policy and only clean up after a new upload/download verification succeeds. Diagnostics identify capture versus transfer stage while withholding credentials. The maintenance upload deliberately omitted cleanup and preserved all previous archives.
+
+Verification: 14 archive/transfer/retention tests pass, including a 288 MiB round trip, legacy compatibility, corruption/wrong-key rejection, sequential offsets, conflicts, changed revisions and incorrect checksums. Targeted lint, TypeScript and production build pass. Fresh format-2 archive `production-c13548edf456ab437bc81509.cnpbackup`, 172,125,724 bytes, contains 25 tables and 241 files (206,903,720 original bytes); its Dropbox download checksum matched. Isolated restoration verified all 25 table fingerprints, all 241 files and 238 order attachment associations; drill cleanup completed successfully. The actual original November production archive also opened with the unchanged key and all 25 tables/three files. Hosted scheduled-job activation is being verified; see `backup-capacity-review-2026-12-17.md` for the original findings.
+
 ## Production verification - November 23, 2026
 
 Production backup and isolated restore passed for 25 tables and three original PDFs. Archive production-177a15a07eca667085a79414.cnpbackup contains 14,606,434 file bytes; encrypted Dropbox copy is 14,277,095 bytes and its downloaded checksum matched. Temporary recovery database and R2 prefix cleanup passed. Production had zero orders and therefore zero order-attachment associations during this drill. The existing separate recovery key was reused.

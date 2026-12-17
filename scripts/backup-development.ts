@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { writeArchive, openArchive, maxBackupFileBytes, maxBackupRawBytes } from "./backup-archive.mjs";
 import { rootCertificates } from "node:tls";
 import { Client } from "pg";
 import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -13,10 +13,9 @@ import { attachmentStorage } from "../lib/attachment-storage";
 const root = path.resolve(".recovery");
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const quote = (name: string) => '"' + name.replaceAll('"', '""') + '"';
-const magic = Buffer.from("CNPBACK1");
 type FileEntry = { key: string; size: number; type: string; sha256: string; data: string };
 type BackupMode = "development" | "pilot" | "production";
-type Archive = { version: 1; environment?: BackupMode; capturedAt: string; dump: string; dumpHash: string; tables: Record<string, { count: number; sha256: string }>; files: FileEntry[] };
+type Archive = { version: number; environment?: BackupMode; capturedAt: string; dump: string; dumpHash: string; tables: Record<string, { count: number; sha256: string }> };
 
 function connection(databaseUrl: string, database = "neondb") {
   const url = new URL(databaseUrl);
@@ -100,29 +99,31 @@ async function backup(url: URL, mode: BackupMode) {
     const tables = await fingerprint(db);
     const manifest = await db.query<{ key: string; size: number; type: string }>(`SELECT "storageKey" AS key, size, "contentType" AS type FROM "OrderAttachment" WHERE state='READY' UNION ALL SELECT "storageKey" AS key, size, 'application/pdf' AS type FROM "PriceBookFile" WHERE state='READY' ORDER BY key`);
     await command("pg_dump", url, ["--format=custom", "--no-owner", "--no-acl", `--snapshot=${snapshot}`, `--file=${dumpPath}`]);
-    const files: FileEntry[] = [];
+    async function* files(): AsyncGenerator<FileEntry> {
+      const storage = attachmentStorage();
+      for (const file of manifest.rows) {
+        assert.ok(file.key.startsWith(`${mode}/`), "Unexpected storage namespace.");
+        assert.ok(Number.isSafeInteger(file.size) && file.size >= 0 && file.size <= maxBackupFileBytes, "Backup individual file exceeds 64 MiB limit.");
+        const object = await storage.read(file.key);
+        assert.ok(object.Body, "Stored file is missing.");
+        const bytes = Buffer.from(await object.Body.transformToByteArray());
+        assert.equal(bytes.length, file.size, "Stored file size differs from its database record.");
+        yield { ...file, sha256: hash(bytes), data: bytes.toString("base64") };
+      }
+    }
     let totalBytes = 0;
-    const storage = attachmentStorage();
     for (const file of manifest.rows) {
       assert.ok(file.key.startsWith(`${mode}/`), "Unexpected storage namespace.");
       totalBytes += file.size;
-      assert.ok(totalBytes <= 250 * 1024 * 1024, "Backup exceeds the in-memory 250 MB limit.");
-      const object = await storage.read(file.key);
-      assert.ok(object.Body, "Stored file is missing.");
-      const bytes = Buffer.from(await object.Body.transformToByteArray());
-      assert.equal(bytes.length, file.size, "Stored file size differs from its database record.");
-      files.push({ ...file, sha256: hash(bytes), data: bytes.toString("base64") });
+      assert.ok(totalBytes <= maxBackupRawBytes, "Backup raw files exceed 2 GiB limit.");
     }
     const dump = await readFile(dumpPath);
-    const archive: Archive = { version: 1, environment: mode, capturedAt: new Date().toISOString(), tables, files, dump: dump.toString("base64"), dumpHash: hash(dump) };
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", secret, iv);
-    cipher.setAAD(magic);
-    const ciphertext = Buffer.concat([cipher.update(gzipSync(JSON.stringify(archive))), cipher.final()]);
+    assert.ok(dump.length <= maxBackupFileBytes, "Database dump exceeds 64 MiB limit; streaming dump records required.");
+    const archive: Archive = { version: 2, environment: mode, capturedAt: new Date().toISOString(), tables, dump: dump.toString("base64"), dumpHash: hash(dump) };
     const filename = `${mode}-${id}.cnpbackup`;
-    await writeFile(path.join(root, filename), Buffer.concat([magic, iv, cipher.getAuthTag(), ciphertext]), { flag: "wx", mode: 0o600 });
+    await writeArchive(path.join(root, filename), secret, archive, files());
     await db.query("COMMIT");
-    console.log(JSON.stringify({ backup: filename, tables: Object.keys(tables).length, files: files.length, fileBytes: totalBytes, encrypted: true }));
+    console.log(JSON.stringify({ backup: filename, format: 2, tables: Object.keys(tables).length, files: manifest.rows.length, fileBytes: totalBytes, encrypted: true }));
   } finally {
     await db.end();
     await unlink(dumpPath).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
@@ -131,15 +132,13 @@ async function backup(url: URL, mode: BackupMode) {
 
 async function drill(url: URL, filename: string, mode: BackupMode) {
   assert.match(filename, new RegExp(`^${mode}-[a-f0-9]{24}\\.cnpbackup$`));
-  const bytes = await readFile(path.join(root, filename));
-  assert.ok(bytes.subarray(0, 8).equals(magic), "Unrecognized backup format.");
-  const decipher = createDecipheriv("aes-256-gcm", await key(false), bytes.subarray(8, 20));
-  decipher.setAAD(magic);
-  decipher.setAuthTag(bytes.subarray(20, 36));
-  const archive = JSON.parse(gunzipSync(Buffer.concat([decipher.update(bytes.subarray(36)), decipher.final()]), { maxOutputLength: 512 * 1024 * 1024 }).toString()) as Archive;
-  assert.equal(archive.version, 1);
+  const opened = await openArchive(path.join(root, filename), await key(false));
+  try { await drillOpened(url, mode, opened); } finally { await opened.close(); }
+}
+
+async function drillOpened(url: URL, mode: BackupMode, opened: Awaited<ReturnType<typeof openArchive>>) {
+  const archive = opened.header as Archive;
   assert.equal(archive.environment ?? "development", mode, "Archive environment differs from restoration target.");
-  assert.ok(archive.files.every(file => file.key.startsWith(`${mode}/`)), "Archive file namespace differs from target.");
   const dump = Buffer.from(archive.dump, "base64");
   assert.equal(hash(dump), archive.dumpHash);
   attachmentStorage(); // Existing bucket, credentials and development checks must pass.
@@ -165,12 +164,15 @@ async function drill(url: URL, filename: string, mode: BackupMode) {
     restored = await client(target);
     assert.deepEqual(await fingerprint(restored), archive.tables, "Restored table contents differ.");
     const associations = await restored.query<{ key: string; size: number }>(`SELECT a."storageKey" AS key, a.size FROM "OrderAttachment" a JOIN "SalesOrder" o ON o.id=a."orderId" JOIN "AppUser" u ON u.id=a."uploaderId" WHERE a.state='READY'`);
-    for (const association of associations.rows) {
-      const file = archive.files.find((entry) => entry.key === association.key);
-      assert.ok(file, "Restored order attachment has no backed-up bytes.");
-      assert.equal(file.size, association.size);
-    }
-    for (const [index, file] of archive.files.entries()) {
+    const expected = await restored.query<{ key: string; size: number }>(`SELECT "storageKey" AS key, size FROM "OrderAttachment" WHERE state='READY' UNION ALL SELECT "storageKey" AS key, size FROM "PriceBookFile" WHERE state='READY'`);
+    const remaining = new Map(expected.rows.map(row => [row.key, row.size]));
+    assert.equal(remaining.size, expected.rows.length, "Duplicate restored storage keys.");
+    let index = 0;
+    for await (const file of opened.files()) {
+      assert.ok(file.key.startsWith(`${mode}/`), "Archive file namespace differs from target.");
+      assert.ok(remaining.has(file.key), "Unexpected or duplicate backed-up file.");
+      assert.equal(file.size, remaining.get(file.key));
+      remaining.delete(file.key);
       const body = Buffer.from(file.data, "base64");
       assert.equal(body.length, file.size);
       assert.equal(hash(body), file.sha256);
@@ -180,8 +182,10 @@ async function drill(url: URL, filename: string, mode: BackupMode) {
       const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: targetKey }), { abortSignal: AbortSignal.timeout(60_000) });
       assert.ok(object.Body);
       assert.equal(hash(Buffer.from(await object.Body.transformToByteArray())), file.sha256, "Restored file checksum differs.");
+      index++;
     }
-    console.log(JSON.stringify({ restoreVerified: true, tables: Object.keys(archive.tables).length, files: archive.files.length, orderAttachmentAssociations: associations.rows.length, isolatedDatabase: name }));
+    assert.equal(remaining.size, 0, "Restored database references files missing from backup.");
+    console.log(JSON.stringify({ restoreVerified: true, tables: Object.keys(archive.tables).length, files: index, orderAttachmentAssociations: associations.rows.length, isolatedDatabase: name }));
   } finally {
     await restored?.end();
     for (const ownedKey of ownedKeys) {
