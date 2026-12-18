@@ -1,5 +1,7 @@
 # Carts and Parts Operations requirements
 
+December 18 SO email correction: use Freight-Shipping (`freight__1`) from Items and Pricing, labeled Freight-Shipping, in place of the Service and Labor Freight text field (`text772__1`). Preserve its blank label when empty without falling back to the Freight text field. This supersedes the earlier email selection of Freight. Existing saved order values and queued email snapshots remain unchanged; new email requests use the corrected selection.
+
 December 5 board name search correction: treat straight, left/right curly, modifier-letter and fullwidth apostrophes as equivalent to omission in both search and saved-name comparisons. Preserve case-insensitive substring matching and original saved names, consistent counts/pagination on open and completed boards, status/number filters and permissions. No inferred spelling correction or whitespace changes. Prepared locally; production deployment pending.
 
 December 1 notification correction: order edits/assignments alert only current active assignees other than the actor, excluding login deletion pending/completed accounts. Admin/Super Admin status alone grants no notification eligibility. Existing comment assignee/explicit-mention rules remain. Users may Dismiss one notification or confirm Clear all (including older alerts beyond the latest 50) for their own inbox only. These actions remove only Notification rows, never order data/history. Existing alerts are not automatically cleaned up.
@@ -141,7 +143,7 @@ October 8, latest correction: NTE is free text, superseding the earlier numeric-
 Subject: SALES ORDER: [SO number].
 Body fields, in current grouping:
 - Date Entered, Division, Purchase Order, Scheduled Job Date.
-- Salesman, Job Type, Priority, Terms, NTE, Price Level, Freight, Miles.
+- Salesman, Job Type, Priority, Terms, NTE, Price Level, Freight-Shipping, Miles.
 - Invoice To, invoice address/city/state/ZIP, Invoice Contact, Invoice Phone.
 - Store Name, Store Number, Store Address/City/State/ZIP, Store Contact, Store Phone, Email.
 - Description of Service; each item's quantity and description.

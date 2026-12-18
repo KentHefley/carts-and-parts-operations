@@ -3,7 +3,7 @@ import type { OrderView } from "./order-types";
 // Explicit selection: new form fields must never silently expand this email.
 export const orderEmailSelection = [
   ["Date Entered", "dateEntered"], ["Division", "division__1"], ["Purchase Order", "text_28__1"], ["Scheduled Job Date", "start_job_date__1"],
-  ["Salesman", "dup__of_text3__1"], ["Job Type", "dropdown__1"], ["Priority", "priority__1"], ["Terms", "terms__1"], ["NTE", "text_12__1"], ["Price Level", "dup__of_priority__1"], ["Freight", "text772__1"],
+  ["Salesman", "dup__of_text3__1"], ["Job Type", "dropdown__1"], ["Priority", "priority__1"], ["Terms", "terms__1"], ["NTE", "text_12__1"], ["Price Level", "dup__of_priority__1"], ["Freight-Shipping", "freight__1"],
   ["Invoice To", "text_13__1"], ["Invoice Address", "text_16__1"], ["Invoice City", "text_17__1"], ["Invoice State", "text_18__1"], ["Invoice ZIP", "text_19__1"], ["Invoice Contact", "text_15__1"], ["Invoice Phone", "text71__1"],
   ["Store Name", "text_21__1"], ["Store Number", "text_22__1"], ["Store Address", "text_24__1"], ["Store City", "text_25__1"], ["Store State", "text_26__1"], ["Store ZIP", "text_27__1"], ["Store Contact", "text_23__1"], ["Store Phone", "text_30__1"], ["Email", "text_31__1"], ["Miles", "numbers__1"],
 ] as const;

@@ -12,7 +12,7 @@ test("fixed selection preserves field blanks, omits unused items, escapes HTML a
   assert.match(result.text, /Division: \n/);
   assert.match(result.text, /Item 1 Quantity: 2.5\nItem 1 Description: CW2 refill/);
   assert.doesNotMatch(result.text + result.html, /Item [234] (Quantity|Description)/);
-  assert.match(result.text, /Freight: \n\nInvoice To:/);
+  assert.match(result.text, /Freight-Shipping: \n\nInvoice To:/);
   assert.match(result.text, /Invoice Phone: \n\nStore Name:/);
   assert.match(result.text, /Email: \n\nMiles: \nItem 1 Quantity:/);
   assert.doesNotMatch(result.text + result.html, /Description of Service|AM Description|Travel Price|Labor Price|Unit Price/);
@@ -21,6 +21,20 @@ test("fixed selection preserves field blanks, omits unused items, escapes HTML a
   assert.match(result.html, /&lt;script&gt;&amp;&quot;/);
   assert.doesNotMatch(result.html, /<script>/);
   assert.doesNotMatch(result.text + result.html, /SECRET_/);
+});
+
+test("email uses Items and Pricing Freight-Shipping rather than Service and Labor Freight", () => {
+  const result = orderEmailTemplate({ id: "test", number: "DEV-000001", creator: "Test user", assigneeIds: [], fields: { freight__1: "Prepaid + Add", text772__1: "DO_NOT_SEND_SERVICE_FREIGHT" }, items: [] });
+  assert.match(result.text, /Price Level: \nFreight-Shipping: Prepaid \+ Add\n\nInvoice To:/);
+  assert.match(result.html, /Freight-Shipping: <span[^>]*>Prepaid \+ Add<\/span>/);
+  assert.doesNotMatch(result.text + result.html, /DO_NOT_SEND_SERVICE_FREIGHT|Freight:/);
+});
+
+test("blank Freight-Shipping stays blank without falling back to Service and Labor Freight", () => {
+  const result = orderEmailTemplate({ id: "test", number: "DEV-000001", creator: "Test user", assigneeIds: [], fields: { freight__1: "", text772__1: "DO_NOT_SEND_SERVICE_FREIGHT" }, items: [] });
+  assert.match(result.text, /Freight-Shipping: \n\nInvoice To:/);
+  assert.match(result.html, /Freight-Shipping: <span[^>]*><\/span>/);
+  assert.doesNotMatch(result.text + result.html, /DO_NOT_SEND_SERVICE_FREIGHT|Freight:/);
 });
 
 test("Miles zero is preserved immediately before items in text and HTML", () => {

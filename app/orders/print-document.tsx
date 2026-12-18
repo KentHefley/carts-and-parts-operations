@@ -3,7 +3,8 @@ import { displayCustom, formSections, type FieldLayout } from "../../lib/custom-
 import { orderEmailSelection } from "../../lib/order-email-template";
 import type { OrderView, AssignableUser } from "../../lib/order-types";
 import { PrintButton } from "./[id]/print/print-button";
-const selected = new Set<string>([...orderEmailSelection.map(([, key]) => key), "text81__1", "text32__1", "text14__1", "additional_info__1", "submittedBy"]);
+// Preserve the saved-order print selection while correcting the email's freight source.
+const selected = new Set<string>([...orderEmailSelection.map(([, key]) => key === "freight__1" ? "text772__1" : key), "text81__1", "text32__1", "text14__1", "additional_info__1", "submittedBy"]);
 export function PrintDocument({ order, layout, users }: { order: OrderView; layout: FieldLayout; users: Pick<AssignableUser, "id" | "email" | "displayName">[] }) {
   const names = new Map(users.map(user => [user.id, user.displayName || user.email]));
   const items = order.items.map((item, index) => ({ ...item, index })).filter(item => [item.description, item.quantity, item.unitPrice].some(value => value.trim()));
