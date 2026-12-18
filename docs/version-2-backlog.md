@@ -41,6 +41,10 @@ Requested December 3, 2026 for version 2. Add a start/end date-range search/filt
 
 Previously discussed; calculation rules pending Kent/supervisor confirmation. Consider including specialized quantity/price pairs such as WH515PO QTY and Price. Confirm whether Price is per unit or a line total, and how to avoid double-counting charges already entered as item rows. Current reports continue excluding these fields.
 
+## Tech 1 and Tech 2 in reporting
+
+Requested by Kent on December 15, 2026 for the upcoming version 2 release. Include the existing Tech 1 and Tech 2 order fields in reporting. Review the specifics with Kent before implementation, including whether these should appear as report/export columns, filters, grouping options or a combination. If reporting totals by technician is wanted, agree on how orders with both technicians are counted so totals are not inadvertently duplicated. Preserve existing report permissions and calculation rules until reviewed and approved. This backlog entry makes no production changes.
+
 ## Attachment permissions
 
 Previously discussed; no permission change approved. Users can self-assign and thereby gain attachment upload/delete permission. Consider allowing uploads by all approved users, with deletion limited to the file uploader plus admins. Kent also raised creator-only deletion; clarify file uploader versus order creator before implementing. Preserve private access and actor/filename/time audit history. Current permissions remain unchanged.
